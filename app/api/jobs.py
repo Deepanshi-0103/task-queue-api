@@ -8,7 +8,7 @@ from app.models.user import User
 from app.models.job import Job, JobStatus, JobType
 from app.schemas.job import JobCreate, JobResponse, JobList
 from app.core.celery_app import celery_app
-from datetime import datetime
+from datetime import datetime, timezone
 import math
 import logging
 
@@ -183,7 +183,7 @@ async def cancel_job(
 
     # Update job status
     job.status = JobStatus.CANCELLED
-    job.completed_at = datetime.utcnow()
+    job.completed_at = datetime.now(timezone.utc)
 
     await db.commit()
 
@@ -215,10 +215,10 @@ async def update_job_status(job: Job, db: AsyncSession):
         job.status = new_status
 
         if new_status == JobStatus.PROCESSING and not job.started_at:
-            job.started_at = datetime.utcnow()
+            job.started_at = datetime.now(timezone.utc)
 
         if new_status in [JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED]:
-            job.completed_at = datetime.utcnow()
+            job.completed_at = datetime.now(timezone.utc)
 
             if new_status == JobStatus.COMPLETED:
                 job.result = task_result.result
